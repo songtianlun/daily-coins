@@ -17,38 +17,46 @@
 <canvas id="scene" aria-hidden="true"></canvas>
 
 <main>
-  <h1>今天还剩</h1>
-  <p class="count"><span id="count" role="timer" aria-live="off"></span><span class="unit">枚金币</span></p>
-  <p class="left">也就是 <span id="hms"></span></p>
+  <h1 data-t="heading">今天还剩</h1>
+  <p class="count"><span id="count" role="timer" aria-live="off"></span><span class="unit" id="unit">枚金币</span></p>
+  <p class="left" id="hms"></p>
 </main>
 
 <div class="corner">
   <span id="clock"></span>
-  <button id="open" type="button">设置</button>
+  <button id="open" type="button" data-t="settings">设置</button>
 </div>
 
-<p id="spent">已扔掉 <b></b></p>
+<p id="spent"><span data-t="spent">已扔掉</span> <b></b></p>
 <p id="motto"></p>
 <p id="newday" role="status"></p>
 
 <dialog id="settings" aria-labelledby="st">
   <header>
-    <h2 id="st">设置</h2>
-    <button id="close" type="button">完成</button>
+    <h2 id="st" data-t="settings">设置</h2>
+    <button id="close" type="button" data-t="done">完成</button>
   </header>
   <fieldset>
-    <legend>谁来扔金币</legend>
+    <legend data-t="who">谁来扔金币</legend>
     <div id="cast"></div>
   </fieldset>
+  <fieldset>
+    <legend data-t="language">语言</legend>
+    <div id="langs">
+      <label><input type="radio" name="lang" value=""><span data-t="auto">跟随浏览器</span></label>
+      <label lang="zh-CN"><input type="radio" name="lang" value="zh"><span>中文</span></label>
+      <label lang="en"><input type="radio" name="lang" value="en"><span>English</span></label>
+    </div>
+  </fieldset>
   <section>
-    <h3 id="tzh">时区</h3>
-    <label class="auto"><input type="checkbox" id="auto"> <span>跟随浏览器<small id="autoname"></small></span></label>
+    <h3 id="tzh" data-t="zone">时区</h3>
+    <label class="auto"><input type="checkbox" id="auto"> <span><span data-t="auto">跟随浏览器</span><small id="autoname"></small></span></label>
     <input id="search" type="search" placeholder="搜索城市或时区，比如 东京、London" aria-label="搜索时区" autocomplete="off">
     <div id="zones" role="group" aria-labelledby="tzh"></div>
   </section>
 </dialog>
 
-<noscript>这个页面需要开启 JavaScript 才能数金币。</noscript>
+<noscript>这个页面需要开启 JavaScript 才能数金币。<br>Turn on JavaScript to count your coins.</noscript>
 <script type="module" src="app.js"></script>
 </body>
 </html>

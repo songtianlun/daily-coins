@@ -2,12 +2,12 @@
 const LINE = '#4a2f22';
 
 export const CAST = [
-  { id: 'cat',    name: '猫猫', fur: '#f6a04d', belly: '#ffe9cf', foot: '#ffe9cf' },
-  { id: 'duck',   name: '鸭子', fur: '#fff6da', belly: '#fffdf4', foot: '#f28a1e' },
-  { id: 'rabbit', name: '兔子', fur: '#f7d3da', belly: '#fff4f5', foot: '#fff4f5' },
-  { id: 'panda',  name: '熊猫', fur: '#ffffff', belly: '#ffffff', foot: '#3b3b46', limb: '#3b3b46' },
-  { id: 'shiba',  name: '柴犬', fur: '#d9833f', belly: '#fff1dc', foot: '#fff1dc' },
-  { id: 'frog',   name: '青蛙', fur: '#86c95a', belly: '#e3f5c4', foot: '#6bb043' },
+  { id: 'cat',    fur: '#f6a04d', belly: '#ffe9cf', foot: '#ffe9cf' },
+  { id: 'duck',   fur: '#fff6da', belly: '#fffdf4', foot: '#f28a1e' },
+  { id: 'rabbit', fur: '#f7d3da', belly: '#fff4f5', foot: '#fff4f5' },
+  { id: 'panda',  fur: '#ffffff', belly: '#ffffff', foot: '#3b3b46', limb: '#3b3b46' },
+  { id: 'shiba',  fur: '#d9833f', belly: '#fff1dc', foot: '#fff1dc' },
+  { id: 'frog',   fur: '#86c95a', belly: '#e3f5c4', foot: '#6bb043' },
 ];
 
 export const REST = { l: [-31, -16], r: [31, -16], squash: 0, look: [0, 0], blink: false, sway: 0 };

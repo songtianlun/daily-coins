@@ -11,6 +11,8 @@ html,body{height:100%;overflow:hidden}
 body{font:16px/1.6 var(--body);color:var(--ink);background:#a5d8e6}
 #scene{position:fixed;inset:0;width:100%;height:100%}
 
+/* 语言确定之前不显示文字，避免闪一下另一种语言 */
+html:not([data-ready]) :is(main,.corner,#spent,#motto){visibility:hidden}
 main{position:fixed;left:var(--edge);top:max(clamp(20px,5.5vh,56px),env(safe-area-inset-top))}
 h1{font:400 clamp(20px,2.4vw,30px)/1.2 var(--fun)}
 .count{display:flex;align-items:baseline;font-family:var(--fun);line-height:1;margin:.1em 0 .15em -.03em}
@@ -38,15 +40,18 @@ dialog::backdrop{background:#0d1a2a80}
 dialog header{display:flex;justify-content:space-between;align-items:center}
 h2{font:400 26px/1.2 var(--fun)}
 #close{background:#1f3440;color:#fff;border-color:#1f3440}
-fieldset{border:0;padding:0;min-width:0}
+fieldset{flex:none;border:0;padding:0;min-width:0}
 legend,h3{font:600 15px/1.4 var(--body);padding:0;margin-bottom:8px}
 #cast{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#langs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#langs label{position:relative;display:grid;place-items:center;min-height:44px;padding:0 6px;text-align:center;line-height:1.2;border-radius:12px;background:#e6f2f5;cursor:pointer}
+#langs input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 #cast label{position:relative;cursor:pointer;text-align:center;font-size:14px;border-radius:14px;padding:6px 0 4px;background:#e6f2f5}
 #cast input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
 #cast canvas{display:block;width:100%;aspect-ratio:1}
-#cast label:hover{background:#d5e9ee}
-#cast label:has(:checked){background:#ffd658}
-#cast label:has(:focus-visible){outline:3px solid #1f3440;outline-offset:2px}
+#langs label:hover,#cast label:hover{background:#d5e9ee}
+#langs label:has(:checked),#cast label:has(:checked){background:#ffd658}
+#langs label:has(:focus-visible),#cast label:has(:focus-visible){outline:3px solid #1f3440;outline-offset:2px}
 section{display:flex;flex-direction:column;min-height:0}
 .auto{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
 .auto input{width:20px;height:20px;accent-color:#1f3440;flex:none}
@@ -69,13 +74,15 @@ noscript{position:fixed;inset:auto 0 50%;text-align:center}
   #newday{top:36%;left:var(--edge)}
   .corner{left:var(--edge);justify-content:space-between}
   #cast{grid-template-columns:repeat(3,1fr)}
-  #cast canvas{width:72px;margin:auto}
+  #cast canvas{width:56px;margin:auto}
+  #zones small{display:block;margin:0}
+  dialog[open]{gap:14px}
   dialog{padding:18px}
 }
+@media (max-height:700px){dialog[open]{overflow-y:auto;display:block}dialog>*+*{margin-top:16px}}
 @media (max-height:480px){
   #count{font-size:21vh}
   main{top:14px}
   #cast{grid-template-columns:repeat(6,1fr)}
-  dialog[open]{overflow-y:auto;display:block}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

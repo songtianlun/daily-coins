@@ -1,4 +1,5 @@
 import { browserZone, validZone, dayBounds } from './time.js';
+import { LANGS, textFor } from './i18n.js';
 import { CAST, REST, drawCharacter } from './characters.js';
 
 const $ = s => document.querySelector(s);
@@ -7,10 +8,11 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---------- 设置 ---------- */
 const KEY = 'daily-coins';
-const prefs = { who: 'cat', tz: null }; // tz 为 null 表示跟随浏览器
+const prefs = { who: 'cat', tz: null, lang: null }; // tz、lang 为 null 表示跟随浏览器
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY))); } catch {}
 if (!CAST.some(c => c.id === prefs.who)) prefs.who = 'cat';
 if (prefs.tz && !validZone(prefs.tz)) prefs.tz = null;
+if (!LANGS.includes(prefs.lang)) prefs.lang = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch {} };
 
 let tz, day, clockFmt, hourFmt;
@@ -65,7 +67,6 @@ function layout() {
   const top = $('main').getBoundingClientRect().bottom + 24;
   const height = Math.min(base * (tall ? .7 : .5), Math.max(ground - top, 60));
   G = { tall, top, ground, s, bin, cx, right, base, height, heap: buildHeap(right, ground, base, height), shown: -1 };
-  $('#spent').style.left = Math.min(bin.x, W - 62) + 'px';
   $('#spent').style.top = ground + 16 * s + 'px';
 }
 
@@ -207,13 +208,12 @@ function tick(now) {
   const total = Math.round((day.end - day.start) / 1000);
 
   $('#count').innerHTML = [...fmt(left)].map(d => `<i${d === ',' ? ' class="c"' : ''}>${d}</i>`).join('');
-  $('#hms').textContent = `${Math.floor(left / 3600)} 小时 ${Math.floor(left / 60) % 60} 分 ${left % 60} 秒`;
+  $('#unit').textContent = T.unit(left);
+  $('#hms').textContent = T.hms(Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60);
   $('#spent b').textContent = fmt(total - left);
-  $('#motto').textContent = total === 86400
-    ? '每个人每天都是 86,400 枚，好好利用吧。'
-    : `今天切换夏令时，这里的每个人都有 ${fmt(total)} 枚，好好利用吧。`;
+  $('#motto').textContent = (total === 86400 ? T.motto : T.mottoDst)(fmt(total));
   $('#clock').textContent = `${prefs.tz ? cityName(tz) + ' ' : ''}${clockFmt.format(now)}`;
-  const title = `${fmt(left)} 枚金币，今天还剩`;
+  const title = T.title(fmt(left));
   if (title !== titleShown) document.title = titleShown = title;
 
   const [h, m] = hourFmt.format(now).split(':').map(Number);
@@ -226,11 +226,13 @@ function tick(now) {
     $('meta[name=theme-color]').content = pal.sky;
   }
   if (!G) layout();
+  const label = $('#spent');
+  label.style.left = Math.min(G.bin.x, W - label.offsetWidth / 2 - 12) + 'px';
   paintHeap(Math.ceil(left / total * PILES));
 }
 function celebrate() {
   const el = $('#newday');
-  el.textContent = `新的一天，${fmt(Math.round((day.end - day.start) / 1000))} 枚金币到账`;
+  el.textContent = T.newDay(fmt(Math.round((day.end - day.start) / 1000)));
   el.classList.add('on');
   setTimeout(() => el.classList.remove('on'), 6000);
 }
@@ -251,7 +253,11 @@ const CITY = {
   'America/Argentina/Buenos_Aires': '布宜诺斯艾利斯', 'America/Buenos_Aires': '布宜诺斯艾利斯', 'Pacific/Honolulu': '火奴鲁鲁 夏威夷',
   'Australia/Sydney': '悉尼', 'Australia/Melbourne': '墨尔本', 'Australia/Brisbane': '布里斯班', 'Australia/Perth': '珀斯', 'Pacific/Auckland': '奥克兰', 'UTC': '协调世界时',
 };
-function cityName(z) { return CITY[z] || z.split('/').pop().replaceAll('_', ' '); }
+const CITY_EN = {
+  'Asia/Shanghai': 'Beijing, Shanghai', 'Asia/Kolkata': 'Kolkata, New Delhi', 'Asia/Calcutta': 'Kolkata, New Delhi',
+  'Asia/Saigon': 'Ho Chi Minh City', 'Pacific/Honolulu': 'Honolulu, Hawaii',
+};
+function cityName(z) { return (T.htmlLang === 'en' ? CITY_EN : CITY)[z] || z.split('/').pop().replaceAll('_', ' '); }
 
 let zones;
 function loadZones() {
@@ -260,7 +266,7 @@ function loadZones() {
   ids.add('UTC'); ids.add(browserZone()); if (prefs.tz) ids.add(prefs.tz);
   zones = [...ids].map(id => {
     const time = new Intl.DateTimeFormat('zh-CN', { timeZone: id, hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'shortOffset' });
-    return { id, time, city: cityName(id), find: `${id} ${id.replaceAll('_', ' ')} ${CITY[id] || ''}`.toLowerCase() };
+    return { id, time, find: `${id} ${id.replaceAll('_', ' ')} ${CITY[id] || ''} ${CITY_EN[id] || ''}`.toLowerCase() };
   }).sort((a, b) => !!CITY[b.id] - !!CITY[a.id] || (CITY[a.id] ? Object.keys(CITY).indexOf(a.id) - Object.keys(CITY).indexOf(b.id) : a.id.localeCompare(b.id)));
 }
 function listZones() {
@@ -270,12 +276,12 @@ function listZones() {
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.tz = z.id; b.ariaPressed = String(z.id === prefs.tz);
     const name = document.createElement('span'), id = document.createElement('small'), t = document.createElement('time');
-    name.textContent = z.city; id.textContent = z.id; name.append(id);
+    name.textContent = cityName(z.id); id.textContent = z.id; name.append(id);
     const part = Object.fromEntries(z.time.formatToParts(now).map(x => [x.type, x.value]));
     t.textContent = `${part.hour}:${part.minute} ${part.timeZoneName}`;
     b.append(name, t); return b;
   }));
-  if (!hit.length) { const e = document.createElement('p'); e.textContent = '没有找到，换成英文城市名试试，比如 Oslo。'; box.append(e); }
+  if (!hit.length) { const e = document.createElement('p'); e.textContent = T.empty; box.append(e); }
 }
 function setZone(id) {
   prefs.tz = id; save(); applyZone(); tick(Date.now());
@@ -285,18 +291,22 @@ function setZone(id) {
 
 for (const k of CAST) {
   const l = document.createElement('label');
-  l.innerHTML = `<input type="radio" name="who" value="${k.id}"><canvas width="160" height="160"></canvas>${k.name}`;
+  l.innerHTML = `<input type="radio" name="who" value="${k.id}"><canvas width="160" height="160"></canvas><span></span>`;
   const c = l.querySelector('canvas').getContext('2d');
   c.translate(80, 148); c.scale(1.18, 1.18); drawCharacter(c, k.id);
   l.firstChild.checked = k.id === prefs.who;
   l.firstChild.onchange = () => { prefs.who = k.id; save(); };
+  l.dataset.who = k.id;
   $('#cast').append(l);
+}
+for (const r of document.querySelectorAll('#langs input')) {
+  r.checked = r.value === (prefs.lang || '');
+  r.onchange = () => { prefs.lang = r.value || null; save(); applyLang(); };
 }
 const dlg = $('#settings');
 $('#open').onclick = () => {
   loadZones(); $('#search').value = ''; listZones();
   $('#auto').checked = !prefs.tz;
-  $('#autoname').textContent = `${cityName(browserZone())} ${browserZone()}`;
   dlg.showModal();
   const cur = $('#zones [aria-pressed=true]');
   if (cur) $('#zones').scrollTop = cur.offsetTop - $('#zones').offsetTop - 60;
@@ -307,9 +317,26 @@ $('#search').oninput = listZones;
 $('#zones').onclick = e => { const b = e.target.closest('button'); if (b) setZone(b.dataset.tz); };
 $('#auto').onchange = e => setZone(e.target.checked ? null : browserZone());
 
+/* ---------- 语言 ---------- */
+let T;
+function applyLang() {
+  T = textFor(prefs.lang);
+  document.documentElement.lang = T.htmlLang;
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = T[el.dataset.t];
+  for (const l of document.querySelectorAll('#cast label')) l.lastChild.textContent = T.cast[l.dataset.who];
+  $('#search').placeholder = T.search; $('#search').ariaLabel = T.searchLabel;
+  $('meta[name=description]').content = T.desc;
+  $('#autoname').textContent = browserZone();
+  if (dlg.open) listZones();
+  if (day) relayout();
+}
+addEventListener('languagechange', () => { if (!prefs.lang) applyLang(); });
+
 /* ---------- 启动 ---------- */
 const relayout = () => { layout(); lastSec = null; tick(Date.now()); };
 addEventListener('resize', relayout);
 document.fonts?.ready.then(relayout);
+applyLang();
 applyZone();
 frame();
+document.documentElement.dataset.ready = '';
