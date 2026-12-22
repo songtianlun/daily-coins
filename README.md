@@ -11,7 +11,7 @@ You get 86,400 coins a day, one per second. Watch a cat throw them away, and see
 - 天色跟随所选时区的当地时间
 - 夏令时切换日按真实的 23 或 25 小时计算
 
-纯静态网页，没有依赖，也不需要构建。设置只保存在浏览器本地。
+纯静态网页，没有依赖，也不需要构建。设置只保存在浏览器本地。访问统计使用 Google Analytics，代码在 `public/index.html`；自己部署时请换成你的衡量 ID 或删掉。
 
 ## 本地预览
 
