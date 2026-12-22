@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>今天的财富</title>
+<meta name="description" content="每天 86,400 枚金币，一秒一枚。看看你今天还剩多少。">
+<meta property="og:title" content="今天的财富">
+<meta property="og:description" content="每天 86,400 枚金币，一秒一枚。看看你今天还剩多少。">
+<meta name="theme-color" content="#a5d8e6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/kuaile.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<main>
+  <h1>今天还剩</h1>
+  <p class="count"><span id="count" role="timer" aria-live="off"></span><span class="unit">枚金币</span></p>
+  <p class="left">也就是 <span id="hms"></span></p>
+</main>
+
+<div class="corner">
+  <span id="clock"></span>
+  <button id="open" type="button">设置</button>
+</div>
+
+<p id="spent">已扔掉 <b></b></p>
+<p id="motto"></p>
+<p id="newday" role="status"></p>
+
+<dialog id="settings" aria-labelledby="st">
+  <header>
+    <h2 id="st">设置</h2>
+    <button id="close" type="button">完成</button>
+  </header>
+  <fieldset>
+    <legend>谁来扔金币</legend>
+    <div id="cast"></div>
+  </fieldset>
+  <section>
+    <h3 id="tzh">时区</h3>
+    <label class="auto"><input type="checkbox" id="auto"> <span>跟随浏览器<small id="autoname"></small></span></label>
+    <input id="search" type="search" placeholder="搜索城市或时区，比如 东京、London" aria-label="搜索时区" autocomplete="off">
+    <div id="zones" role="group" aria-labelledby="tzh"></div>
+  </section>
+</dialog>
+
+<noscript>这个页面需要开启 JavaScript 才能数金币。</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
