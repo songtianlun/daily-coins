@@ -182,7 +182,7 @@ function twinkle(c, x, y, r) {
 
 /* ---------- 小桌：这一分钟的 60 枚 ---------- */
 // 六摞、每摞十枚。先拿前排，拿走哪一枚都看得见。坐标以角色脚底为原点。
-const COIN = 8, STEP = 3.3;
+const COIN = 8, STEP = 2.7;
 function traySpot(i) {
   const pile = Math.floor(i / 10), front = pile > 2;
   return [-73 + (pile % 3) * 16.6 + (front ? 0 : 5), (front ? -14.5 : -21) - (i % 10 + 1) * STEP];
@@ -211,7 +211,7 @@ function keys(p, list) { // list: [时刻, x, y]
 // 左手从桌上拿起一枚 → 飞过头顶 → 右手一拨 → 整秒落进垃圾桶
 const GRAB = .2, TOSS = .34, TAP = .52, NEXT = .86; // NEXT：开始伸手去够下一枚
 // 右手的位置跟着躯干走，见 characters.js 的 REST
-const RIGHT = [[0, ...REST.r], [.3, 26, -46], [TAP - .03, 38, -72], [.64, 50, -50], [.86, ...REST.r], [1, ...REST.r]];
+const RIGHT = [[0, ...REST.r], [.36, 32, -18], [TAP, 35, -50], [.66, 40, -32], [.84, ...REST.r], [1, ...REST.r]];
 
 function arc(a, b, lift, t) {
   return [mix(a[0], b[0], t), mix(a[1], b[1], t) - 4 * lift * t * (1 - t)];
@@ -304,24 +304,28 @@ function draw(now) {
     const dip = (at, w) => Math.exp(-(((p - at) / w) ** 2));
     const reach = [aim[0] + 8, aim[1] - 2], far = leanFor(...reach);
     const lean = far * ease(span(q, NEXT - 1, GRAB - .02)) * (1 - ease(span(q, GRAB + .02, TOSS + .08)));
-    const l = keys(q, [[NEXT - 1, ...REST.l], [GRAB, ...reach], [TOSS, -36, -84], [.56, ...REST.l], [1, ...REST.l]]);
+    const l = keys(q, [[NEXT - 1, ...REST.l], [GRAB, ...reach], [TOSS, -35, -51], [.56, ...REST.l], [1, ...REST.l]]);
+    const beat = Math.floor(now / 1000) % 4, jump = Math.sin(Math.PI * span(p, TAP - .1, TAP + .13)); // 蹦起来拍金币
     pose = {
-      l, r: keys(p, RIGHT), lean, twist: .07 * dip(TAP + .05, .1),
-      crouch: 2.5 * dip(TOSS - .08, .05) - 1.5 * dip(TOSS + .02, .06) + 1.5 * dip(TAP + .1, .07),
-      blink: Math.floor(now / 1000) % 4 === 0 && p > .7 && p < .82,
+      ...REST, l, r: keys(p, RIGHT), lean, hop: 8 * jump,
+      twist: .1 * dip(TAP + .04, .1), nod: .05 * Math.sin(p * Math.PI * 2) * (1 - lean),
+      squash: .05 * dip(GRAB, .05) + .06 * dip(TAP - .13, .05) - .05 * dip(TAP, .07) + .08 * dip(TAP + .17, .05) - .025 * dip(TAP + .27, .05),
+      ear: .22 * dip(GRAB - .08, .08) - .2 * dip(TOSS, .07) + .16 * dip(TAP + .16, .06) - .1 * dip(TAP + .27, .06), // 耳朵慢半拍
+      mood: p > TOSS - .02 && p < TAP + .1 ? 'open' : beat % 2 && p > .68 && p < .92 ? 'happy' : '',
+      blink: beat === 0 && p > .7 && p < .8,
       sway: Math.sin(p * Math.PI * 2),
     };
     const hold = t => { // 金币捏在指尖：以手实际到达的位置为准
       const h = solve(pose).arms[0][2];
       return [cx + (h[0] + mix(-8, -3, t)) * s, ground + (h[1] + mix(2, -5, t)) * s];
     };
-    const up = [cx - 39 * s, ground - 89 * s], tap = [cx + 42 * s, ground - 78 * s];
+    const up = [cx - 38 * s, ground - 56 * s], tap = [cx + 43 * s, ground - 67 * s];
     if (taken) {
       if (p < TOSS) { const t = span(p, GRAB, TOSS); coinAt = hold(t); }
-      else if (p < TAP) { const t = span(p, TOSS, TAP); coinAt = arc(up, tap, 44 * s, t); spin = 1.18 + t * 8; }
+      else if (p < TAP) { const t = span(p, TOSS, TAP); coinAt = arc(up, tap, 56 * s, t); spin = 1.18 + t * 8; }
       else { const t = span(p, TAP, 1); coinAt = arc(tap, [bin.x, ground - bin.h + 9 * s], 46 * s, t); spin = 9.18 + t * 13; }
     }
-    const eye = [cx - 24 * lean * s, ground - 70 * s], goal = [cx + aim[0] * s, ground + aim[1] * s];
+    const eye = [cx - 36 * lean * s, ground - 60 * s], goal = [cx + aim[0] * s, ground + aim[1] * s];
     const gaze = at => { const dx = at[0] - eye[0], dy = at[1] - eye[1], d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; };
     const from = gaze(coinAt || goal), to = gaze(goal), turn = ease(span(p, NEXT, 1)); // 目光从落桶的金币移回桌上
     pose.look = [mix(from[0], to[0], turn), mix(from[1], to[1], turn)];
@@ -457,7 +461,7 @@ for (const k of CAST) {
   const l = document.createElement('label');
   l.innerHTML = `<input type="radio" name="who" value="${k.id}"><canvas width="160" height="160"></canvas><span></span>`;
   const c = l.querySelector('canvas').getContext('2d');
-  c.translate(80, 150); c.scale(1.15, 1.15); drawCharacter(c, k.id);
+  c.translate(80, 150); c.scale(1.16, 1.16); drawCharacter(c, k.id);
   l.firstChild.checked = k.id === prefs.who;
   l.firstChild.onchange = () => { prefs.who = k.id; save(); };
   l.dataset.who = k.id;
