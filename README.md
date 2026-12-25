@@ -6,8 +6,11 @@ You get 86,400 coins a day, one per second. Watch a cat throw them away, and see
 
 ![预览](docs/preview.png)
 
+![六个角色](docs/cast.png)
+
 - 按浏览器时区计算到当地午夜还剩多少秒，也可以在设置里换时区
 - 可选猫猫、鸭子、兔子、熊猫、柴犬、青蛙
+- 角色有固定长度的骨骼，够远处的金币靠弯腰和移重心，见 `public/characters.js`
 - 小桌上摆着这一分钟的 60 枚，每秒拿走一枚；拿完就从金币堆里取一枚，换成新的 60 枚
 - 金币堆按剩余比例缩小，共画 1,440 枚，每分钟少一枚
 - 中文和英文界面，默认跟随浏览器语言，可在设置里切换；文案都在 `public/i18n.js`

@@ -1,6 +1,6 @@
 import { browserZone, validZone, dayBounds } from './time.js';
 import { LANGS, textFor } from './i18n.js';
-import { CAST, REST, drawCharacter } from './characters.js';
+import { CAST, REST, drawCharacter, leanFor, solve } from './characters.js';
 
 const $ = s => document.querySelector(s);
 const fmt = n => n.toLocaleString('en-US');
@@ -73,7 +73,7 @@ function layout() {
   const s = Math.min(W * (tall ? .23 : .175), H * .34) / 100;     // 角色缩放
   const bin = { w: 50 * s, h: 52 * s, x: W - Math.max(W * (tall ? .12 : .09), 34 * s) };
   const cx = bin.x - Math.min(W * (tall ? .27 : .21), 150 * s);
-  const right = cx - (tall ? 66 : 88) * s;                        // 金币堆的右脚，藏在小桌后面
+  const right = cx - (tall ? 59 : 81) * s;                        // 金币堆的右脚，藏在小桌后面
   const base = right - Math.max(W * .035, 10);
   const text = $('main').getBoundingClientRect(), top = text.bottom + 24;
   const height = Math.min(base * (tall ? .8 : .52), Math.max(ground - top, 60));
@@ -168,7 +168,7 @@ function paintBack() {
   const shadow = 'rgba(18,28,48,.2)';
   oval(c, cx + 2 * s, ground + 1 * s, 35 * s, 6.5 * s, shadow);
   oval(c, bin.x + 2 * s, ground + 2 * s, bin.w * .62, 6.5 * s, shadow);
-  oval(c, cx - 61 * s, ground + 1 * s, 38 * s, 5 * s, shadow);
+  oval(c, cx - 54 * s, ground + 1 * s, 38 * s, 5 * s, shadow);
 }
 function cloud(c, x, y, z) {
   c.beginPath();
@@ -185,15 +185,15 @@ function twinkle(c, x, y, r) {
 const COIN = 8, STEP = 3.3;
 function traySpot(i) {
   const pile = Math.floor(i / 10), front = pile > 2;
-  return [-80 + (pile % 3) * 16.6 + (front ? 0 : 5), (front ? -14.5 : -21) - (i % 10 + 1) * STEP];
+  return [-73 + (pile % 3) * 16.6 + (front ? 0 : 5), (front ? -14.5 : -21) - (i % 10 + 1) * STEP];
 }
 function drawTray(c, n) {
   const wood = '#6e4023';
   c.lineWidth = 2; c.lineJoin = 'round'; c.strokeStyle = wood;
   c.fillStyle = '#a8683a';
-  for (const x of [-89, -40]) { c.beginPath(); c.roundRect(x, -9, 7, 11, 2); c.fill(); c.stroke(); }
-  c.fillStyle = '#e6ae70'; c.beginPath(); c.roundRect(-94, -26, 67, 18, 5); c.fill(); c.stroke();
-  c.fillStyle = '#c4834b'; c.beginPath(); c.roundRect(-94, -11, 67, 6, 3); c.fill(); c.stroke();
+  for (const x of [-82, -33]) { c.beginPath(); c.roundRect(x, -9, 7, 11, 2); c.fill(); c.stroke(); }
+  c.fillStyle = '#e6ae70'; c.beginPath(); c.roundRect(-87, -26, 67, 18, 5); c.fill(); c.stroke();
+  c.fillStyle = '#c4834b'; c.beginPath(); c.roundRect(-87, -11, 67, 6, 3); c.fill(); c.stroke();
   for (let i = 0; i < n; i++) coin(c, ...traySpot(i), COIN, 0, .38, (i * 7 % 10) / 10, STEP);
 }
 
@@ -209,8 +209,9 @@ function keys(p, list) { // list: [时刻, x, y]
   return list.at(-1).slice(1);
 }
 // 左手从桌上拿起一枚 → 飞过头顶 → 右手一拨 → 整秒落进垃圾桶
-const GRAB = .16, TOSS = .3, TAP = .5;
-const RIGHT = [[0, 33, -22], [.26, 36, -40], [.48, 40, -66], [.6, 50, -40], [.84, 33, -20], [1, 33, -22]];
+const GRAB = .2, TOSS = .34, TAP = .52, NEXT = .86; // NEXT：开始伸手去够下一枚
+// 右手的位置跟着躯干走，见 characters.js 的 REST
+const RIGHT = [[0, ...REST.r], [.3, 26, -46], [TAP - .03, 38, -72], [.64, 50, -50], [.86, ...REST.r], [1, ...REST.r]];
 
 function arc(a, b, lift, t) {
   return [mix(a[0], b[0], t), mix(a[1], b[1], t) - 4 * lift * t * (1 - t)];
@@ -290,7 +291,7 @@ function draw(now) {
     }
   });
   if (change && p < .74) {
-    const t = ease(span(p, .34, .74)), at = arc([change.x, change.y], [cx - 60 * s, ground - 26 * s], 34 * s, t);
+    const t = ease(span(p, .34, .74)), at = arc([change.x, change.y], [cx - 53 * s, ground - 26 * s], 34 * s, t);
     coin(c, ...at, mix(change.r, COIN * 1.5 * s, t), 0, Math.cos(t * 12) || .9);
   }
 
@@ -298,25 +299,34 @@ function draw(now) {
   let coinAt = null, spin = 0, pose;
   if (still) pose = { ...REST, look: [.8, 0] };
   else {
-    const LEFT = [[0, -36, -40], [GRAB, spot[0] + 5, spot[1] - 1], [TOSS, -46, -84], [.5, -34, -34], [1, -36, -40]];
-    const lean = Math.exp(-(((p - GRAB) / .1) ** 2)) * span(-spot[0], 40, 80) * 9; // 远的那几摞要探过身去
-    const l = keys(p, LEFT), r = keys(p, RIGHT), up = [cx - 48 * s, ground - 86 * s], tap = [cx + 42 * s, ground - 76 * s];
+    // 上一秒末尾就开始去够下一枚，动作才不赶
+    const q = p < NEXT ? p : p - 1, aim = q < 0 ? traySpot((onTray + TRAY - 2) % TRAY) : spot;
+    const dip = (at, w) => Math.exp(-(((p - at) / w) ** 2));
+    const reach = [aim[0] + 8, aim[1] - 2], far = leanFor(...reach);
+    const lean = far * ease(span(q, NEXT - 1, GRAB - .02)) * (1 - ease(span(q, GRAB + .02, TOSS + .08)));
+    const l = keys(q, [[NEXT - 1, ...REST.l], [GRAB, ...reach], [TOSS, -36, -84], [.56, ...REST.l], [1, ...REST.l]]);
+    pose = {
+      l, r: keys(p, RIGHT), lean, twist: .07 * dip(TAP + .05, .1),
+      crouch: 2.5 * dip(TOSS - .08, .05) - 1.5 * dip(TOSS + .02, .06) + 1.5 * dip(TAP + .1, .07),
+      blink: Math.floor(now / 1000) % 4 === 0 && p > .7 && p < .82,
+      sway: Math.sin(p * Math.PI * 2),
+    };
+    const hold = t => { // 金币捏在指尖：以手实际到达的位置为准
+      const h = solve(pose).arms[0][2];
+      return [cx + (h[0] + mix(-8, -3, t)) * s, ground + (h[1] + mix(2, -5, t)) * s];
+    };
+    const up = [cx - 39 * s, ground - 89 * s], tap = [cx + 42 * s, ground - 78 * s];
     if (taken) {
-      if (p < TOSS) { const t = span(p, GRAB, TOSS); coinAt = [cx + (l[0] + mix(-5, -2, t)) * s, ground + (l[1] + mix(1, -2, t)) * s]; }
+      if (p < TOSS) { const t = span(p, GRAB, TOSS); coinAt = hold(t); }
       else if (p < TAP) { const t = span(p, TOSS, TAP); coinAt = arc(up, tap, 44 * s, t); spin = 1.18 + t * 8; }
       else { const t = span(p, TAP, 1); coinAt = arc(tap, [bin.x, ground - bin.h + 9 * s], 46 * s, t); spin = 9.18 + t * 13; }
     }
-    const eye = [cx, ground - 62 * s], see = coinAt || [cx + spot[0] * s, ground + spot[1] * s];
-    const dx = see[0] - eye[0], dy = see[1] - eye[1], d = Math.hypot(dx, dy);
-    const dip = (at, w) => Math.exp(-(((p - at) / w) ** 2));
-    pose = {
-      l: [l[0] + lean, l[1]], r, look: [dx / d, dy / d], lean,
-      squash: .05 * dip(GRAB, .07) - .045 * dip(TOSS, .08) + .04 * dip(TAP + .02, .06),
-      blink: Math.floor(now / 1000) % 4 === 0 && p > .84 && p < .97,
-      sway: Math.sin(p * Math.PI * 2),
-    };
+    const eye = [cx - 24 * lean * s, ground - 70 * s], goal = [cx + aim[0] * s, ground + aim[1] * s];
+    const gaze = at => { const dx = at[0] - eye[0], dy = at[1] - eye[1], d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; };
+    const from = gaze(coinAt || goal), to = gaze(goal), turn = ease(span(p, NEXT, 1)); // 目光从落桶的金币移回桌上
+    pose.look = [mix(from[0], to[0], turn), mix(from[1], to[1], turn)];
   }
-  local(() => { c.translate(-(pose.lean || 0), 0); drawCharacter(c, prefs.who, pose); });
+  local(() => drawCharacter(c, prefs.who, pose));
   if (coinAt) coin(c, ...coinAt, COIN * s, p < TOSS ? 0 : .25 * span(p, TOSS, .4), p < TOSS ? .38 : Math.cos(spin) * .92, 1);
   if (taken && p < .4) { // 拿起的一瞬间迸出几道光
     const t = span(p, GRAB, .4), x = cx + spot[0] * s, y = ground + spot[1] * s;
@@ -447,7 +457,7 @@ for (const k of CAST) {
   const l = document.createElement('label');
   l.innerHTML = `<input type="radio" name="who" value="${k.id}"><canvas width="160" height="160"></canvas><span></span>`;
   const c = l.querySelector('canvas').getContext('2d');
-  c.translate(80, 148); c.scale(1.18, 1.18); drawCharacter(c, k.id);
+  c.translate(80, 150); c.scale(1.15, 1.15); drawCharacter(c, k.id);
   l.firstChild.checked = k.id === prefs.who;
   l.firstChild.onchange = () => { prefs.who = k.id; save(); };
   l.dataset.who = k.id;
