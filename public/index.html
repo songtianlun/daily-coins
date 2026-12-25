@@ -7,7 +7,7 @@
 <meta name="description" content="每天 86,400 枚金币，一秒一枚。看看你今天还剩多少。">
 <meta property="og:title" content="今天的财富">
 <meta property="og:description" content="每天 86,400 枚金币，一秒一枚。看看你今天还剩多少。">
-<meta name="theme-color" content="#a5d8e6">
+<meta name="theme-color" content="#7ccaec">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/kuaile.woff2" as="font" type="font/woff2" crossorigin>
@@ -29,6 +29,7 @@
   <h1 data-t="heading">今天还剩</h1>
   <p class="count"><span id="count" role="timer" aria-live="off"></span><span class="unit" id="unit">枚金币</span></p>
   <p class="left" id="hms"></p>
+  <div id="bar" aria-hidden="true"></div>
 </main>
 
 <div class="corner">
@@ -36,7 +37,8 @@
   <button id="open" type="button" data-t="settings">设置</button>
 </div>
 
-<p id="spent"><span data-t="spent">已扔掉</span> <b></b></p>
+<p class="tag" id="minute"><span data-t="minute">这一分钟</span> <b></b></p>
+<p class="tag" id="spent"><span data-t="spent">已扔掉</span> <b></b></p>
 <p id="motto"></p>
 <p id="newday" role="status"></p>
 
