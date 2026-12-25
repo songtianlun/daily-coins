@@ -39,11 +39,20 @@ export function drawCharacter(c, id, p = REST) {
   const both = f => { f(-1); f(1); };
   const turned = (x, y, a, f) => { c.save(); c.translate(x, y); c.rotate(a); f(); c.restore(); };
 
-  // 尾巴
+  // 右下的一弯暗面
+  const shade = (x, y, rx, ry) => {
+    c.save(); c.beginPath(); c.ellipse(x, y, rx - 1, ry - 1, 0, 0, 7); c.clip();
+    c.beginPath(); c.rect(x - 60, y - 60, 120, 120); c.ellipse(x - rx * .1, y - ry * .16, rx, ry, 0, 0, 7);
+    c.fillStyle = 'rgba(120,45,60,.15)'; c.fill('evenodd'); c.restore();
+  };
+
+  // 尾巴（朝右，左边留给小桌）
+  c.save(); c.scale(-1, 1);
   if (id === 'cat') tube(12, k.fur, () => { c.moveTo(-14, -9); c.bezierCurveTo(-36, -2, -44, -14 + p.sway * 6, -36 + p.sway * 5, -30); });
   if (id === 'shiba') tube(15, k.fur, () => { c.moveTo(-18, -14); c.bezierCurveTo(-36, -14, -40, -32, -28 + p.sway * 3, -34); });
   if (id === 'duck') path('M-18-20Q-34-22-36-34Q-24-34-14-28Z', k.fur);
   if (id === 'rabbit') el(-24, -13, 8, 8, '#fff4f5');
+  c.restore();
 
   // 脚
   both(s => el(s * 12, -3, id === 'duck' || id === 'frog' ? 12 : 10, 5, k.foot));
@@ -54,6 +63,8 @@ export function drawCharacter(c, id, p = REST) {
     c.save(); c.beginPath(); c.ellipse(0, -24, 22, 21, 0, 0, 7); c.clip();
     c.fillStyle = limb; c.fillRect(-30, -50, 60, 20); c.restore();
   } else el(0, -19, 14, 14, k.belly, 0, false);
+
+  shade(0, -24, 23, 22);
 
   // 耳朵（在头后面）
   if (id === 'cat') both(s => {
@@ -73,6 +84,7 @@ export function drawCharacter(c, id, p = REST) {
 
   // 头
   el(0, -62, 31, 25, k.fur);
+  shade(0, -62, 31, 25);
 
   // 花纹
   if (id === 'cat') {
