@@ -307,7 +307,11 @@ function draw(now) {
     const l = keys(q, [[NEXT - 1, ...REST.l], [GRAB, ...reach], [TOSS, -35, -51], [.56, ...REST.l], [1, ...REST.l]]);
     const beat = Math.floor(now / 1000) % 4, jump = Math.sin(Math.PI * span(p, TAP - .1, TAP + .13)); // 蹦起来拍金币
     pose = {
-      ...REST, l, r: keys(p, RIGHT), lean, hop: 8 * jump,
+      ...REST, l, r: keys(p, RIGHT), lean,
+      tuck: [ // 伸手前、收手后，小手都搭在肚子上
+        1 - ease(span(q, NEXT - 1, GRAB - .06)) + ease(span(q, TOSS + .02, .6)),
+        1 - ease(span(p, .3, TAP - .05)) + ease(span(p, .62, .84)),
+      ], hop: 8 * jump,
       twist: .1 * dip(TAP + .04, .1), nod: .05 * Math.sin(p * Math.PI * 2) * (1 - lean),
       squash: .05 * dip(GRAB, .05) + .06 * dip(TAP - .13, .05) - .05 * dip(TAP, .07) + .08 * dip(TAP + .17, .05) - .025 * dip(TAP + .27, .05),
       ear: .22 * dip(GRAB - .08, .08) - .2 * dip(TOSS, .07) + .16 * dip(TAP + .16, .06) - .1 * dip(TAP + .27, .06), // 耳朵慢半拍

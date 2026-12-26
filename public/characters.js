@@ -12,8 +12,9 @@ export const CAST = [
 ];
 
 // l 是左手的落点；r 是右手相对躯干直立时的位置，跟着身体走。lean：0 站直，1 探身到底。
+// tuck 是左右手各自收回的程度：1 时肘部朝外、小手搭在肚子上，0 时完全按 l、r 去够。
 // hop 离地高度，squash 头和身体压扁的程度，ear 耳朵甩动，mood：'' | 'happy' | 'open'
-export const REST = { l: [-25, -8], r: [25, -8], lean: 0, twist: 0, hop: 0, squash: 0, ear: 0, nod: 0, look: [0, 0], blink: false, mood: '', sway: 0 };
+export const REST = { l: [-25, -8], r: [25, -8], tuck: [1, 1], lean: 0, twist: 0, hop: 0, squash: 0, ear: 0, nod: 0, look: [0, 0], blink: false, mood: '', sway: 0 };
 
 // 两节骨头的反向运动学：side 决定关节朝哪边弯；够不着就停在最远处，不拉长
 function bend(from, to, [a, b], side) {
@@ -23,20 +24,33 @@ function bend(from, to, [a, b], side) {
   return [from, [from[0] + ux * k - uy * h, from[1] + uy * k + ux * h], [from[0] + ux * d, from[1] + uy * d]];
 }
 
+const TUMMY = [10.5, -18];
+// 从垂直向下量起、朝身体外侧为正的角度：手臂收放总是从下方绕过去，不会穿过脸
+const swing = (s, a, b) => Math.atan2(s * (b[0] - a[0]), b[1] - a[1]);
+
 export function solve(p) {
   const L = p.lean, hip = [-22 * L, HIP - p.hop], tilt = p.twist - .3 * L, cos = Math.cos(tilt), sin = Math.sin(tilt);
   const at = ([x, y]) => [hip[0] + x * cos - (y - HIP) * sin, hip[1] + x * sin + (y - HIP) * cos];
-  const arm = (s, to) => bend(at([s * SHOULDER[0], SHOULDER[1]]), to, ARM, s);
+  const arm = (s, to, tuck) => {
+    const root = at([s * SHOULDER[0], SHOULDER[1]]), out = bend(root, to, ARM, s);
+    if (!tuck) return out;
+    const rest = bend(root, at([s * TUMMY[0], TUMMY[1]]), ARM, -s);
+    let from = root;
+    return [root, ...ARM.map((len, i) => { // 混合的是关节角度，骨头长度不变
+      const a = swing(s, out[i], out[i + 1]), t = a + (swing(s, rest[i], rest[i + 1]) - a) * tuck;
+      return from = [from[0] + s * Math.sin(t) * len, from[1] + Math.cos(t) * len];
+    })];
+  };
   const step = 10 * L * (1 - L); // 挪步时靠外的脚先抬起来
   const leg = (s, x, y) => bend([hip[0] + s * 8, hip[1]], [x, y - p.hop], LEG, -s);
-  return { hip, tilt, arms: [arm(-1, p.l), arm(1, at(p.r))], legs: [leg(-1, -10 - 21 * L, -4 - step), leg(1, 10 - 17 * L, -4)] };
+  return { hip, tilt, arms: [arm(-1, p.l, p.tuck[0]), arm(1, at(p.r), p.tuck[1])], legs: [leg(-1, -10 - 21 * L, -4 - step), leg(1, 10 - 17 * L, -4)] };
 }
 
 // 要探多少身，左手才刚好够到 (x, y)
 export function leanFor(x, y) {
   let lo = 0, hi = 1;
   for (let i = 0; i < 12; i++) {
-    const m = (lo + hi) / 2, s = solve({ ...REST, l: [x, y], lean: m }).arms[0][0];
+    const m = (lo + hi) / 2, s = solve({ ...REST, l: [x, y], tuck: [0, 0], lean: m }).arms[0][0];
     if (Math.hypot(x - s[0], y - s[1]) > (ARM[0] + ARM[1]) * .96) lo = m; else hi = m;
   }
   return hi;
@@ -107,7 +121,7 @@ export function drawCharacter(c, id, p = REST) {
   body.arms.forEach(([a, b, h], i) => {
     const s = i ? 1 : -1, t = Math.atan2(h[1] - b[1], h[0] - b[0]), q = new Path2D();
     q.moveTo(...a); q.arcTo(...b, ...h, 9); q.lineTo(...h); // 关节处圆滑过渡
-    if (id === 'frog') turned(...h, t, () => { for (const j of [-.8, 0, .8]) fill(ell(1 + Math.cos(j) * 5, Math.sin(j) * 6, 2.9, 2.9), k.fur, true); });
+    if (id === 'frog') turned(...h, t, () => { for (const j of [-.8, 0, .8]) fill(ell(1 + Math.cos(j) * 4, Math.sin(j) * 6, 2.5, 2.5), k.fur, true); });
     tube(q, 12, limb);
     if (id !== 'duck' && id !== 'frog' && id !== 'panda') { // 白手套
       turned(...h, t, () => { fill('M-1.5-4C1-2.5 1 2.5-1.5 4L0 4A4 4 0 0 0 0-4Z', k.pale); });
